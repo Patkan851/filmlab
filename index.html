@@ -53,11 +53,11 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 .info .brand{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--edge)}
 .info h2{margin:1px 0 0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 .info p{margin:2px 0 8px;font-size:13px;color:var(--dim)}
-.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.chip{border:1px solid var(--line);border-radius:12px;padding:3px 9px;font-size:12px;color:var(--dim);background:none;font-family:inherit}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
+.chip{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:3px 9px;font-size:12px;color:var(--dim);background:none;font-family:inherit}
 .chip b{color:var(--ink);margin-left:4px}
 .chip.rec{border-color:var(--edge);color:var(--edge);cursor:pointer}
-.chip.rec b{color:var(--edge)}
+.chip.rec b{color:var(--edge);margin:0}
 #rec table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 #rec td{padding:6px 0;border-bottom:1px solid var(--line)}#rec td:last-child{text-align:right;font-weight:600}
 #rec h3{margin:0;font-size:18px}#rec .n{font-size:12px;color:var(--dim);margin-top:10px}
@@ -347,7 +347,7 @@ function drawInfo(){
   const i = INFO[preset.id], el = $("info"); if (!el) return;
   el.innerHTML = `<div class="brand">${preset.brand}</div><h2>${preset.name}</h2><p>${i.tag}</p><div class="chips">
     ${i.iso ? `<span class="chip">ISO<b>${i.iso}</b></span>` : ""}<span class="chip">PROCES<b>${i.proc}</b></span>
-    ${i.rec ? `<button class="chip rec">X-T5 recept<b>${i.rec["Film Simulation"]} ›</b></button>` : ""}</div>`;
+    ${i.rec ? `<button class="chip rec" aria-label="Recept pre foťák: ${i.rec["Film Simulation"]}"><b>${i.rec["Film Simulation"]} ›</b></button>` : ""}</div>`;
 }
 function showRecipe(){
   const i = INFO[preset.id];
