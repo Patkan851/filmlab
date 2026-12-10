@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Film Lab">
+<meta name="theme-color" content="#100e0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Film Lab</title>
+<style>
+/* VOICE: quiet darkroom, a tool you use at night, few hues, fine detail
+   IDEA: a darkroom bench: the print under a safelight, film boxes on a shelf
+   PICTURE: the photo itself, large, with the effect live on it
+   COLOUR and TYPE: near-black, safelight red accent, film-edge orange labels; system font (offline)
+   LAYOUT: photo first, film-box chips, sliders, save; two columns above 900px */
+:root{color-scheme:dark;--bg:#100e0c;--panel:#1a1714;--line:#2c2722;--ink:#ece5da;--dim:#9a9184;--safe:#d6452b;--edge:#e8902c;--kodak:#f6b20f;--kodak-ink:#b8102a;--fuji:#0a8a44;--cine:#b3202a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Helvetica Neue",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 14px max(4vw,16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.lamp{width:10px;height:10px;border-radius:50%;background:var(--safe);box-shadow:0 0 14px var(--safe);flex:none}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.02em}
+header p{margin:0 0 0 auto;color:var(--dim);font-size:13px;text-align:right}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding:20px max(4vw,16px);max-width:1400px;margin:0 auto}
+.stage{position:relative;background:#070605;border-radius:10px;min-height:300px;display:grid;place-items:center;overflow:hidden}
+.stage canvas{max-width:100%;max-height:78vh;display:block}
+.empty{text-align:center;padding:48px 20px;color:var(--dim)}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--safe);color:#fff;font-weight:700;cursor:pointer;margin-top:16px}
+.pick:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.busy{position:absolute;inset:auto 12px 12px auto;background:#000a;color:var(--edge);font-size:13px;padding:6px 10px;border-radius:6px}
+.busy[hidden]{display:none}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0 2px}
+.strip button{flex:none;scroll-snap-align:start;width:72px;height:54px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#000;cursor:pointer}
+.strip button[aria-current=true]{border-color:var(--edge)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;align-self:start;position:sticky;top:16px}
+h2{font-size:13px;color:var(--edge);margin:0 0 10px;font-weight:700}
+h2+h2,.sec{margin-top:20px}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.film{border:0;border-radius:8px;padding:10px;text-align:left;font:inherit;cursor:pointer;min-height:58px;color:#111;line-height:1.15}
+.film b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.film span{font-weight:700;font-size:15px}
+.film.kodak{background:var(--kodak)}.film.kodak b{color:var(--kodak-ink)}
+.film.fuji{background:var(--fuji);color:#fff}
+.film.cine{background:var(--cine);color:#fff}
+.film.mono{background:#e9e6df}.film.mono b{color:#444}
+.film.own{background:var(--line);color:var(--ink)}
+.film[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--edge)}
+.film:focus-visible,.btn:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sl{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:44px}
+.sl label{font-size:14px}
+.sl output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--edge);height:32px}
+select{width:100%;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font:16px inherit}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{flex:1 1 140px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px/1 inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.btn.main{background:var(--safe);border-color:var(--safe);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.msg{font-size:13px;color:var(--dim);margin-top:10px;min-height:1.5em}
+.note{font-size:13px;color:var(--dim);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:16px;max-width:min(94vw,700px)}
+dialog::backdrop{background:#000c}
+dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
+@media(max-width:900px){main{grid-template-columns:1fr}.panel{position:static}.stage canvas{max-height:62vh}}
+@media(max-width:600px){header p{display:none}.films{grid-template-columns:repeat(3,minmax(0,1fr))}.film span{font-size:13px}.sl{grid-template-columns:92px minmax(0,1fr) 36px}}
+@media(prefers-reduced-motion:no-preference){.lamp{animation:glow 4s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 22px var(--safe)}}}
+</style>
+</head>
+<body>
+<header><div class="lamp" aria-hidden="true"></div><h1>Film Lab</h1><p>Halation, bloom a zrno na hotové JPG.<br>Všetko sa počíta v tomto zariadení.</p></header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">
+        <strong>Vyber upravené fotky</strong>
+        JPG z Lightroomu alebo z foťáku. Môžeš ich vybrať naraz viac.<br>
+        <label class="pick">Vybrať fotky<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+      </div>
+      <canvas id="cv" hidden></canvas>
+      <div class="busy" id="busy" hidden>Vyvoláva sa…</div>
+    </div>
+    <div class="strip" id="strip" aria-label="Vybrané fotky"></div>
+  </section>
+
+  <aside class="panel">
+    <h2>Film</h2>
+    <div class="films" id="films"></div>
+
+    <h2 class="sec">Doladenie</h2>
+    <div id="sliders"></div>
+
+    <h2 class="sec">Veľkosť výstupu</h2>
+    <select id="size" aria-label="Veľkosť výstupu">
+      <option value="2048">2048 px · na sociálne siete</option>
+      <option value="4096" selected>4096 px · odporúčané</option>
+      <option value="8192">Najväčšia, čo zariadenie zvládne</option>
+    </select>
+
+    <div class="row">
+      <button class="btn" id="before" disabled>Podrž: pôvodná</button>
+      <label class="btn pick" style="margin:0;background:transparent;color:var(--ink);font-weight:600">Pridať fotky<input type="file" id="files2" accept="image/jpeg,image/png,image/webp" multiple></label>
+    </div>
+    <div class="row">
+      <button class="btn main" id="save" disabled>Uložiť túto</button>
+      <button class="btn" id="saveAll" disabled>Uložiť všetky</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <p class="note">Nastavenia filmu sa použijú na všetky vybrané fotky. Fotky nikam neodchádzajú, appka funguje aj offline. EXIF údaje sa pri ukladaní nezachovajú.</p>
+  </aside>
+</main>
+
+<dialog id="dlg"><div id="dlgText"></div><img id="dlgImg" alt="Spracovaná fotka"><div class="row"><button class="btn" id="dlgClose">Zavrieť</button></div></dialog>
+
+<script>
+{
+const PRESETS = [
+  {id:"portra400", brand:"Kodak", name:"Portra 400", cls:"kodak", hal:.35, bloom:.15, grain:.35, gsize:1.4, chroma:.35, thr:.72, hr:1.1, br:1.6, tint:[1,.3,.05]},
+  {id:"elite400", brand:"Kodak", name:"Elite Color 400", cls:"kodak", hal:.4, bloom:.2, grain:.55, gsize:1.7, chroma:.5, thr:.72, hr:1.1, br:1.6, tint:[1,.32,.06]},
+  {id:"pro400h", brand:"Fujifilm", name:"Pro 400H", cls:"fuji", hal:.3, bloom:.22, grain:.3, gsize:1.3, chroma:.3, thr:.74, hr:1, br:1.8, tint:[1,.35,.1]},
+  {id:"e100vs", brand:"Kodak", name:"Ektachrome E100VS", cls:"kodak", hal:.12, bloom:.1, grain:.15, gsize:1, chroma:.2, thr:.8, hr:.9, br:1.4, tint:[1,.4,.15]},
+  {id:"cs800t", brand:"CineStill", name:"800T", cls:"cine", hal:1.1, bloom:.25, grain:.6, gsize:1.8, chroma:.45, thr:.6, hr:2.2, br:2, tint:[1,.15,.02]},
+  {id:"tmax100", brand:"Kodak", name:"T-MAX 100", cls:"mono", hal:.12, bloom:.15, grain:.22, gsize:1, chroma:0, thr:.78, hr:1, br:1.6, tint:[1,1,1]},
+  {id:"own", brand:"Vlastné", name:"Bez filmu", cls:"own", hal:0, bloom:0, grain:0, gsize:1.4, chroma:.3, thr:.72, hr:1.1, br:1.6, tint:[1,.3,.05]},
+];
+const SLIDERS = [
+  ["hal","Halation",0,1.5,.01],["bloom","Bloom",0,1,.01],["grain","Zrno",0,1,.01],
+  ["gsize","Veľkosť zrna",.8,3,.05],["thr","Prah svetiel",.4,.95,.01],
+];
+const $ = id => document.getElementById(id);
+let preset = PRESETS[0], params = {...preset}, files = [], cur = -1, showBefore = false;
+
+try { const s = JSON.parse(localStorage.getItem("filmlab") || "null");
+  if (s) { preset = PRESETS.find(p => p.id === s.id) || preset; params = {...preset, ...s.params}; $("size").value = s.size || "4096"; } } catch {}
+const remember = () => { try { localStorage.setItem("filmlab", JSON.stringify({id: preset.id, params, size: $("size").value})); } catch {} };
+
+/* ---------- WebGL ---------- */
+const cv = $("cv");
+const gl = cv.getContext("webgl2", {preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false});
+const FLOAT = gl && gl.getExtension("EXT_color_buffer_float");
+const VS = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+const HEAD = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; const vec3 LW=vec3(.2126,.7152,.0722);
+vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }`;
+const FS = {
+  // highlights, boosted where the JPEG clipped (like a pre-clip irradiance estimate)
+  extract: `uniform sampler2D src; uniform vec2 tx; uniform float thr;
+    void main(){ vec3 c=vec3(0.);
+      for(int i=0;i<4;i++){ vec2 d=vec2(i&1,i>>1)*2.-1.; c+=lin(texture(src,uv+d*tx).rgb); } c*=.25;
+      float l=dot(c,LW); c*=1.+3.*smoothstep(.85,1.,l);
+      o=vec4(c*smoothstep(thr,thr+.25,pow(l,1./2.2)),1.); }`,
+  down: `uniform sampler2D src; uniform vec2 tx;
+    void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 d=vec2(i&1,i>>1)*2.-1.; c+=texture(src,uv+d*tx).rgb; } o=vec4(c*.25,1.); }`,
+  blur: `uniform sampler2D src; uniform vec2 dir;
+    void main(){ vec3 c=texture(src,uv).rgb*.2270;
+      c+=(texture(src,uv+dir*1.3846).rgb+texture(src,uv-dir*1.3846).rgb)*.3162;
+      c+=(texture(src,uv+dir*3.2308).rgb+texture(src,uv-dir*3.2308).rgb)*.0703; o=vec4(c,1.); }`,
+  noise: `uniform float seed;
+    uvec3 pcg(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u;
+      v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
+    void main(){ o=vec4(vec3(pcg(uvec3(uvec2(gl_FragCoord.xy),uint(seed))))/4294967295.,1.); }`,
+  final: `uniform sampler2D src,hal,blo,nz; uniform float hA,bA,gA,chroma,before,nr; uniform vec3 tint;
+    vec3 shoulder(vec3 x){ return mix(x, .8+.2*(1.-exp(-(x-.8)/.2)), step(.8,x)); }
+    void main(){ vec2 s=vec2(uv.x,1.-uv.y); vec3 base=texture(src,s).rgb;
+      if(before>.5){ o=vec4(base,1.); return; }
+      vec3 c=lin(base);
+      c+=hA*1.6*tint*dot(texture(hal,s).rgb,LW);
+      c+=bA*texture(blo,s).rgb;
+      vec3 g=pow(shoulder(c),vec3(1./2.2));
+      vec3 n=(texture(nz,s).rgb-.5)*.62+(texture(nz,s*1.73+.37).rgb-.5)*.38;
+      float l=clamp(dot(g,LW),0.,1.);
+      float amp=gA*.16*(.3+sqrt(4.*l*(1.-l)))*nr;
+      o=vec4(clamp(g+mix(vec3(n.r),n,chroma)*amp,0.,1.),1.); }`,
+};
+const progs = {};
+function compile(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+if (gl) for (const [k, f] of Object.entries(FS)) {
+  const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, HEAD + f));
+  gl.linkProgram(p); progs[k] = p;
+}
+function tex(w, h, hdr, wrap){ const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, hdr && FLOAT ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hdr && FLOAT ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const w2 = wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w2); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w2);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return {t, fb, w, h}; }
+function pass(name, target, u, texs){ const p = progs[name]; gl.useProgram(p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null);
+  gl.viewport(0, 0, target ? target.w : cv.width, target ? target.h : cv.height);
+  Object.entries(texs || {}).forEach(([k, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t || t); gl.uniform1i(gl.getUniformLocation(p, k), i); });
+  for (const [k, v] of Object.entries(u || {})) { const L = gl.getUniformLocation(p, k);
+    Array.isArray(v) ? gl[`uniform${v.length}fv`](L, v) : gl.uniform1f(L, v); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3); }
+
+let img = null; // {src, W, H, h4a, h4b, h16a, h16b, nz, nzSize}
+function freeImg(){ if (!img) return; for (const k of ["h4a","h4b","h16a","h16b","nz"]) if (img[k]) { gl.deleteTexture(img[k].t); gl.deleteFramebuffer(img[k].fb); }
+  gl.deleteTexture(img.src); img = null; }
+
+async function loadFile(file){
+  const el = new Image(); const url = URL.createObjectURL(file); el.src = url;
+  try { await el.decode(); } finally { URL.revokeObjectURL(url); }
+  const want = +$("size").value, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  let s = Math.min(1, want / Math.max(el.naturalWidth, el.naturalHeight), maxTex / Math.max(el.naturalWidth, el.naturalHeight));
+  s = Math.min(s, Math.sqrt(16e6 / (el.naturalWidth * el.naturalHeight))); // iOS canvas ceiling
+  const W = Math.round(el.naturalWidth * s), H = Math.round(el.naturalHeight * s);
+  const c2 = document.createElement("canvas"); c2.width = W; c2.height = H;
+  const x = c2.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(el, 0, 0, W, H);
+  freeImg();
+  const src = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c2);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  c2.width = c2.height = 0;
+  const q = (d) => [Math.max(1, Math.round(W / d)), Math.max(1, Math.round(H / d))];
+  img = {src, W, H, seed: Math.floor(Math.random() * 1e6),
+    h4a: tex(...q(4), true), h4b: tex(...q(4), true), h16a: tex(...q(16), true), h16b: tex(...q(16), true)};
+  cv.width = W; cv.height = H;
+}
+
+function render(){
+  if (!img) return; const P = params;
+  if (!img.nz || img.nzSize !== P.gsize) { if (img.nz) { gl.deleteTexture(img.nz.t); gl.deleteFramebuffer(img.nz.fb); }
+    img.nz = tex(Math.ceil(img.W / P.gsize), Math.ceil(img.H / P.gsize), false, true); img.nzSize = P.gsize;
+    pass("noise", img.nz, {seed: img.seed}); }
+  const {h4a, h4b, h16a, h16b} = img;
+  pass("extract", h4a, {tx: [1 / img.W, 1 / img.H], thr: P.thr}, {src: img.src});
+  for (let i = 0; i < 2; i++) { // halation: short, tight spread
+    pass("blur", h4b, {dir: [P.hr / h4a.w, 0]}, {src: h4a}); pass("blur", h4a, {dir: [0, P.hr / h4a.h]}, {src: h4b}); }
+  pass("down", h16a, {tx: [1 / h4a.w, 1 / h4a.h]}, {src: h4a});
+  for (let i = 0; i < 3; i++) { // bloom: wide glow
+    pass("blur", h16b, {dir: [P.br / h16a.w, 0]}, {src: h16a}); pass("blur", h16a, {dir: [0, P.br / h16a.h]}, {src: h16b}); }
+  // grain scales with the picture so a 2048 px export reads like the 4096 px one
+  pass("final", null, {hA: P.hal, bA: P.bloom, gA: P.grain, chroma: P.chroma, tint: P.tint, before: showBefore ? 1 : 0,
+    nr: Math.sqrt(Math.max(img.W, img.H) / 4096) * 1.4}, {src: img.src, hal: h4a, blo: h16a, nz: img.nz});
+}
+let raf = 0; const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); };
+
+/* ---------- UI ---------- */
+function drawFilms(){
+  $("films").innerHTML = PRESETS.map(p => `<button class="film ${p.cls}" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.brand}</b><span>${p.name}</span></button>`).join("");
+}
+$("films").onclick = e => { const b = e.target.closest(".film"); if (!b) return;
+  preset = PRESETS.find(p => p.id === b.dataset.id); params = {...preset}; drawFilms(); drawSliders(); remember(); schedule(); };
+
+function drawSliders(){
+  $("sliders").innerHTML = SLIDERS.map(([k, label, min, max, step]) =>
+    `<div class="sl"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${params[k]}"><output id="o-${k}">${fmt(k, params[k])}</output></div>`).join("");
+}
+const fmt = (k, v) => k === "gsize" ? (+v).toFixed(1) : Math.round(v * 100);
+$("sliders").oninput = e => { const k = e.target.dataset.k; if (!k) return;
+  params[k] = +e.target.value; $("o-" + k).textContent = fmt(k, params[k]); remember(); schedule(); };
+
+function setMsg(t){ $("msg").textContent = t; }
+function busy(on){ $("busy").hidden = !on; }
+function enable(){ const ok = cur >= 0; for (const id of ["save", "saveAll", "before"]) $(id).disabled = !ok; $("saveAll").disabled = files.length < 2; }
+
+async function addFiles(list){
+  if (!gl) { setMsg("Tento prehliadač nepodporuje WebGL2, appka tu nepobeží."); return; }
+  const start = files.length; files.push(...list);
+  for (let i = start; i < files.length; i++) {
+    const b = document.createElement("button"); b.setAttribute("aria-label", files[i].name); b.dataset.i = i;
+    const t = new Image(); t.alt = ""; t.loading = "lazy"; t.src = URL.createObjectURL(files[i]); b.append(t); $("strip").append(b);
+  }
+  if (cur < 0 && files.length) show(start);
+  setMsg(`${files.length} ${files.length === 1 ? "fotka" : files.length < 5 ? "fotky" : "fotiek"} na stole`); enable();
+}
+async function show(i){
+  busy(true);
+  try { await loadFile(files[i]); cur = i; $("empty").hidden = true; cv.hidden = false; render(); }
+  catch (e) { setMsg("Fotku sa nepodarilo otvoriť: " + e.message); }
+  busy(false);
+  document.querySelectorAll(".strip button").forEach(b => b.setAttribute("aria-current", +b.dataset.i === cur));
+  enable();
+}
+$("strip").onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); };
+for (const id of ["files", "files2"]) $(id).onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
+$("size").onchange = () => { remember(); if (cur >= 0) show(cur); };
+
+const hold = on => { showBefore = on; schedule(); };
+$("before").addEventListener("pointerdown", () => hold(true));
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("before").addEventListener(ev, () => hold(false));
+$("before").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(true); } });
+$("before").addEventListener("keyup", () => hold(false));
+
+const outName = f => f.name.replace(/\.[^.]+$/, "") + "_" + preset.id + ".jpg";
+const toBlob = () => new Promise(r => { showBefore = false; render(); cv.toBlob(r, "image/jpeg", .92); });
+
+let pending = null; // files ready to share when the gesture expired during processing
+async function share(list){
+  const fl = list.map(([b, n]) => new File([b], n, {type: "image/jpeg"}));
+  if (navigator.canShare && navigator.canShare({files: fl})) {
+    try { await navigator.share({files: fl}); pending = null; return "ok"; }
+    catch (e) {
+      if (e.name === "AbortError") { pending = null; return "cancel"; }
+      if (e.name === "NotAllowedError") { pending = list; return "again"; } // iOS needs a fresh tap
+      setMsg("Zdieľanie zlyhalo: " + e.message);
+    }
+  }
+  // no share sheet (desktop browsers): show the print, long-press / right-click to save
+  $("dlgText").textContent = "Podrž prst na fotke a zvoľ Pridať do Fotiek (na počítači: pravé tlačidlo → Uložiť obrázok).";
+  $("dlgImg").src = URL.createObjectURL(list[0][0]); $("dlg").showModal(); pending = null; return "ok";
+}
+function report(r, n){
+  if (r === "again") { $("save").textContent = `Uložiť do Fotiek (${n})`; setMsg("Pripravené. Klepni ešte raz na Uložiť."); }
+  else { $("save").textContent = "Uložiť túto"; setMsg(r === "ok" ? `Hotovo · ${n} ${n === 1 ? "fotka" : "fotiek"}` : "Zrušené"); }
+}
+$("dlgClose").onclick = () => { URL.revokeObjectURL($("dlgImg").src); $("dlg").close(); };
+
+$("save").onclick = async () => {
+  if (pending) return report(await share(pending), pending.length);
+  busy(true); const b = await toBlob(); busy(false);
+  report(await share([[b, outName(files[cur])]]), 1);
+};
+$("saveAll").onclick = async () => {
+  const keep = cur, out = [];
+  for (let i = 0; i < files.length; i++) {
+    setMsg(`Vyvoláva sa ${i + 1} / ${files.length}…`); await show(i);
+    busy(true); out.push([await toBlob(), outName(files[i])]); busy(false);
+  }
+  await show(keep);
+  report(await share(out), out.length); // one share sheet: "Save N Images"
+};
+
+drawFilms(); drawSliders();
+if (!gl) setMsg("Tento prehliadač nepodporuje WebGL2, appka tu nepobeží.");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
