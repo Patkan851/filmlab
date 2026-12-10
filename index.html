@@ -351,7 +351,7 @@ function drawInfo(){
 }
 function showRecipe(){
   const i = INFO[preset.id];
-  $("recBody").innerHTML = `<h3>${preset.brand} ${preset.name} · X-T5</h3><table>${Object.entries(i.rec).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+  $("recBody").innerHTML = `<h3>${preset.brand} ${preset.name}</h3><table>${Object.entries(i.rec).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
     <p class="n">${i.rec["Dynamic Range"] === "DR400" ? "DR400 potrebuje ISO 640 a vyššie, DR200 ISO 320+. " : "DR200 potrebuje ISO 320 a vyššie. "}Zrno vo foťáku je vypnuté, pridá ho Film Lab.</p>`;
   $("rec").showModal();
 }
@@ -436,7 +436,12 @@ async function saveAll(){
 
 drawTool(); enable();
 if (!gl) setMsg("Tento prehliadač nepodporuje WebGL2.");
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // an old installed copy reloads itself once the new version has taken over
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && cur < 0) location.reload(); });
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r => r.update()).catch(() => {});
+}
 }
 </script>
 </body>
