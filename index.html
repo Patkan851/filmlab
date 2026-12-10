@@ -6,114 +6,104 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Film Lab">
-<meta name="theme-color" content="#100e0c">
+<meta name="theme-color" content="#0b0a09">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Film Lab</title>
 <style>
-/* VOICE: quiet darkroom, a tool you use at night, few hues, fine detail
-   IDEA: a darkroom bench: the print under a safelight, film boxes on a shelf
-   PICTURE: the photo itself, large, with the effect live on it
-   COLOUR and TYPE: near-black, safelight red accent, film-edge orange labels; system font (offline)
-   LAYOUT: photo first, film-box chips, sliders, save; two columns above 900px */
-:root{color-scheme:dark;--bg:#100e0c;--panel:#1a1714;--line:#2c2722;--ink:#ece5da;--dim:#9a9184;--safe:#d6452b;--edge:#e8902c;--kodak:#f6b20f;--kodak-ink:#b8102a;--fuji:#0a8a44;--cine:#b3202a}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Helvetica Neue",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
-header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 14px max(4vw,16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
-.lamp{width:10px;height:10px;border-radius:50%;background:var(--safe);box-shadow:0 0 14px var(--safe);flex:none}
-h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.02em}
-header p{margin:0 0 0 auto;color:var(--dim);font-size:13px;text-align:right}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding:20px max(4vw,16px);max-width:1400px;margin:0 auto}
-.stage{position:relative;background:#070605;border-radius:10px;min-height:300px;display:grid;place-items:center;overflow:hidden}
-.stage canvas{max-width:100%;max-height:78vh;display:block}
-.empty{text-align:center;padding:48px 20px;color:var(--dim)}
+/* VOICE: quiet darkroom tool, photo first, controls stay out of the way
+   IDEA: a mobile grading app: the print fills the screen, tools dock at the bottom like a camera app
+   PICTURE: the photo itself, always visible while sliders move
+   COLOUR and TYPE: near-black, safelight red, film-edge orange; system font (offline)
+   LAYOUT: top bar / viewer (fills) / tool panel + tab bar; side panel above 900px */
+:root{color-scheme:dark;--bg:#0b0a09;--panel:#161412;--line:#2a2622;--ink:#ece5da;--dim:#8f877b;--safe:#d6452b;--edge:#e8902c;--kodak:#f6b20f;--kodak-ink:#b8102a;--fuji:#0a8a44;--cine:#b3202a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,"Helvetica Neue",sans-serif;overflow:hidden}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.top{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.top h1{flex:1;margin:0;text-align:center;font-size:16px;font-weight:700;letter-spacing:.02em}
+.ico{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px/1 inherit;cursor:pointer;position:relative}
+.ico.main{background:var(--safe);border-color:var(--safe);color:#fff}
+.ico:disabled{opacity:.35}
+.ico input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.ico:focus-within,.ico:focus-visible,.tab:focus-visible,.film:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.viewer{position:relative;overflow:hidden;background:#050404;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.viewer canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;display:block}
+.tag{position:absolute;left:12px;top:10px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:12px;background:#000a;color:var(--edge);pointer-events:none}
+.tag.before{left:auto;right:12px;color:var(--ink)}
+.tag[hidden],.busy[hidden],.empty[hidden],canvas[hidden]{display:none}
+.busy{position:absolute;right:12px;bottom:10px;font-size:12px;padding:5px 9px;border-radius:12px;background:#000a;color:var(--edge)}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--dim)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
-.pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--safe);color:#fff;font-weight:700;cursor:pointer;margin-top:16px}
-.pick:focus-within{outline:2px solid var(--ink);outline-offset:3px}
-.pick input{position:absolute;opacity:0;width:1px;height:1px}
-.busy{position:absolute;inset:auto 12px 12px auto;background:#000a;color:var(--edge);font-size:13px;padding:6px 10px;border-radius:6px}
-.busy[hidden]{display:none}
-.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0 2px}
-.strip button{flex:none;scroll-snap-align:start;width:72px;height:54px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#000;cursor:pointer}
+.empty .ico{margin:16px auto 0;height:48px;padding:0 22px}
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 12px;background:var(--bg)}
+.strip:empty{display:none}
+.strip button{flex:none;scroll-snap-align:start;width:52px;height:40px;padding:0;border:2px solid transparent;border-radius:5px;overflow:hidden;background:#000;cursor:pointer}
 .strip button[aria-current=true]{border-color:var(--edge)}
 .strip img{width:100%;height:100%;object-fit:cover;display:block}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;align-self:start;position:sticky;top:16px}
-h2{font-size:13px;color:var(--edge);margin:0 0 10px;font-weight:700}
-h2+h2,.sec{margin-top:20px}
-.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.film{border:0;border-radius:8px;padding:10px;text-align:left;font:inherit;cursor:pointer;min-height:58px;color:#111;line-height:1.15}
-.film b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-.film span{font-weight:700;font-size:15px}
+.panel{background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tool{height:150px;padding:12px max(14px,env(safe-area-inset-left)) 6px;overflow-y:auto}
+.films{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;height:100%;align-items:stretch}
+.film{flex:none;scroll-snap-align:start;width:104px;border:0;border-radius:8px;padding:10px;text-align:left;font:inherit;cursor:pointer;color:#111;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between}
+.film b{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.film span{font-weight:700;font-size:14px}
 .film.kodak{background:var(--kodak)}.film.kodak b{color:var(--kodak-ink)}
-.film.fuji{background:var(--fuji);color:#fff}
-.film.cine{background:var(--cine);color:#fff}
-.film.mono{background:#e9e6df}.film.mono b{color:#444}
-.film.own{background:var(--line);color:var(--ink)}
-.film[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--edge)}
-.film:focus-visible,.btn:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.sl{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:44px}
-.sl label{font-size:14px}
-.sl output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;font-size:14px}
-input[type=range]{width:100%;accent-color:var(--edge);height:32px}
-select{width:100%;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font:16px inherit}
-.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.btn{flex:1 1 140px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px/1 inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.btn.main{background:var(--safe);border-color:var(--safe);color:#fff}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.msg{font-size:13px;color:var(--dim);margin-top:10px;min-height:1.5em}
-.note{font-size:13px;color:var(--dim);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.film.fuji{background:var(--fuji);color:#fff}.film.cine{background:var(--cine);color:#fff}
+.film.mono{background:#e9e6df}.film.mono b{color:#444}.film.own{background:var(--line);color:var(--ink)}
+.film[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--bg),0 0 0 2px var(--edge)}
+.sl{display:grid;grid-template-columns:88px minmax(0,1fr) 46px;align-items:center;gap:10px;height:42px}
+.sl label{font-size:14px;color:var(--dim)}
+.sl button{background:none;border:0;color:var(--ink);font:600 14px/1 inherit;text-align:right;font-variant-numeric:tabular-nums;cursor:pointer;height:40px;padding:0}
+input[type=range]{width:100%;accent-color:var(--edge);height:32px;margin:0}
+select{width:100%;height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font:16px inherit}
+.row{display:flex;gap:8px;margin-top:10px}
+.row .ico{flex:1;height:44px;border-radius:10px}
+.msg{font-size:12px;color:var(--dim);margin-top:8px;min-height:1.4em}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+.tab{background:none;border:0;color:var(--dim);font:600 11px/1 inherit;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:54px}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.tab[aria-selected=true]{color:var(--edge)}
 dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:16px;max-width:min(94vw,700px)}
 dialog::backdrop{background:#000c}
 dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
-@media(max-width:900px){main{grid-template-columns:1fr}.panel{position:static}.stage canvas{max-height:62vh}}
-@media(max-width:600px){header p{display:none}.films{grid-template-columns:repeat(3,minmax(0,1fr))}.film span{font-size:13px}.sl{grid-template-columns:92px minmax(0,1fr) 36px}}
-@media(prefers-reduced-motion:no-preference){.lamp{animation:glow 4s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 22px var(--safe)}}}
+@media(min-width:900px){
+  .app{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr) auto}
+  .top{grid-column:1/-1}.viewer{grid-row:2}.strip{grid-row:3;grid-column:1}
+  .panel{grid-row:2/4;grid-column:2;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column}
+  .tabs{order:-1;border-top:0;border-bottom:1px solid var(--line)}
+  .tool{height:auto;flex:1;padding:16px}
+  .films{flex-wrap:wrap;overflow:visible;height:auto}.film{width:calc(50% - 4px);min-height:64px}
+}
 </style>
 </head>
 <body>
-<header><div class="lamp" aria-hidden="true"></div><h1>Film Lab</h1><p>Halation, bloom a zrno na hotové JPG.<br>Všetko sa počíta v tomto zariadení.</p></header>
-<main>
-  <section>
-    <div class="stage" id="stage">
-      <div class="empty" id="empty">
-        <strong>Vyber upravené fotky</strong>
-        JPG z Lightroomu alebo z foťáku. Môžeš ich vybrať naraz viac.<br>
-        <label class="pick">Vybrať fotky<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
-      </div>
-      <canvas id="cv" hidden></canvas>
-      <div class="busy" id="busy" hidden>Vyvoláva sa…</div>
+<div class="app">
+  <header class="top">
+    <label class="ico" aria-label="Pridať fotky">+ Fotky<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <h1>Film Lab</h1>
+    <button class="ico main" id="save" disabled>Uložiť</button>
+  </header>
+
+  <div class="viewer" id="viewer">
+    <canvas id="cv" hidden></canvas>
+    <div class="empty" id="empty">
+      <div><strong>Vyber upravené fotky</strong>JPG z Lightroomu alebo z foťáku, aj viac naraz.
+      <label class="ico main">Vybrať fotky<input type="file" id="files2" accept="image/jpeg,image/png,image/webp" multiple></label></div>
     </div>
-    <div class="strip" id="strip" aria-label="Vybrané fotky"></div>
-  </section>
+    <div class="tag" id="filmTag" hidden></div>
+    <div class="tag before" id="beforeTag" hidden>Pôvodná</div>
+    <div class="busy" id="busy" hidden>Vyvoláva sa…</div>
+  </div>
 
-  <aside class="panel">
-    <h2>Film</h2>
-    <div class="films" id="films"></div>
+  <div class="strip" id="strip" aria-label="Vybrané fotky"></div>
 
-    <h2 class="sec">Doladenie</h2>
-    <div id="sliders"></div>
+  <nav class="panel">
+    <div class="tool" id="tool" role="tabpanel"></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </nav>
+</div>
 
-    <h2 class="sec">Veľkosť výstupu</h2>
-    <select id="size" aria-label="Veľkosť výstupu">
-      <option value="2048">2048 px · na sociálne siete</option>
-      <option value="4096" selected>4096 px · odporúčané</option>
-      <option value="8192">Najväčšia, čo zariadenie zvládne</option>
-    </select>
-
-    <div class="row">
-      <button class="btn" id="before" disabled>Podrž: pôvodná</button>
-      <label class="btn pick" style="margin:0;background:transparent;color:var(--ink);font-weight:600">Pridať fotky<input type="file" id="files2" accept="image/jpeg,image/png,image/webp" multiple></label>
-    </div>
-    <div class="row">
-      <button class="btn main" id="save" disabled>Uložiť túto</button>
-      <button class="btn" id="saveAll" disabled>Uložiť všetky</button>
-    </div>
-    <div class="msg" id="msg" role="status"></div>
-    <p class="note">Nastavenia filmu sa použijú na všetky vybrané fotky. Fotky nikam neodchádzajú, appka funguje aj offline. EXIF údaje sa pri ukladaní nezachovajú.</p>
-  </aside>
-</main>
-
-<dialog id="dlg"><div id="dlgText"></div><img id="dlgImg" alt="Spracovaná fotka"><div class="row"><button class="btn" id="dlgClose">Zavrieť</button></div></dialog>
+<dialog id="dlg"><div id="dlgText"></div><img id="dlgImg" alt="Spracovaná fotka"><div class="row"><button class="ico" id="dlgClose">Zavrieť</button></div></dialog>
 
 <script>
 {
@@ -126,16 +116,27 @@ const PRESETS = [
   {id:"tmax100", brand:"Kodak", name:"T-MAX 100", cls:"mono", hal:.12, bloom:.15, grain:.22, gsize:1, chroma:0, thr:.78, hr:1, br:1.6, tint:[1,1,1]},
   {id:"own", brand:"Vlastné", name:"Bez filmu", cls:"own", hal:0, bloom:0, grain:0, gsize:1.4, chroma:.3, thr:.72, hr:1.1, br:1.6, tint:[1,.3,.05]},
 ];
-const SLIDERS = [
-  ["hal","Halation",0,1.5,.01],["bloom","Bloom",0,1,.01],["grain","Zrno",0,1,.01],
-  ["gsize","Veľkosť zrna",.8,3,.05],["thr","Prah svetiel",.4,.95,.01],
+const ICON = {
+  film:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M16 3v18M4 8h4M4 13h4M16 8h4M16 13h4"/>',
+  hal:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 2.5"/>',
+  bloom:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  grain:'<circle cx="6" cy="7" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="8" cy="13" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><circle cx="11" cy="19" r="1"/><circle cx="18" cy="17" r="1"/>',
+  out:'<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
+};
+const TABS = [
+  {id:"film", label:"Film"},
+  {id:"hal", label:"Halation", sliders:[["hal","Sila",0,1.5,.01],["hr","Polomer",.5,3.5,.05],["thr","Prah svetiel",.4,.95,.01]]},
+  {id:"bloom", label:"Bloom", sliders:[["bloom","Sila",0,1,.01],["br","Polomer",.8,3.5,.05]]},
+  {id:"grain", label:"Zrno", sliders:[["grain","Sila",0,1,.01],["gsize","Veľkosť",.8,3,.05],["chroma","Farebnosť",0,1,.01]]},
+  {id:"out", label:"Export"},
 ];
 const $ = id => document.getElementById(id);
-let preset = PRESETS[0], params = {...preset}, files = [], cur = -1, showBefore = false;
+let preset = PRESETS[0], params = {...preset}, files = [], cur = -1, showBefore = false, tab = "film";
 
 try { const s = JSON.parse(localStorage.getItem("filmlab") || "null");
-  if (s) { preset = PRESETS.find(p => p.id === s.id) || preset; params = {...preset, ...s.params}; $("size").value = s.size || "4096"; } } catch {}
-const remember = () => { try { localStorage.setItem("filmlab", JSON.stringify({id: preset.id, params, size: $("size").value})); } catch {} };
+  if (s) { preset = PRESETS.find(p => p.id === s.id) || preset; params = {...preset, ...s.params}; tab = s.tab || tab; } } catch {}
+let sizeVal = (() => { try { return JSON.parse(localStorage.getItem("filmlab") || "{}").size || "4096"; } catch { return "4096"; } })();
+const remember = () => { try { localStorage.setItem("filmlab", JSON.stringify({id: preset.id, params, size: sizeVal, tab})); } catch {} };
 
 /* ---------- WebGL ---------- */
 const cv = $("cv");
@@ -205,7 +206,7 @@ function freeImg(){ if (!img) return; for (const k of ["h4a","h4b","h16a","h16b"
 async function loadFile(file){
   const el = new Image(); const url = URL.createObjectURL(file); el.src = url;
   try { await el.decode(); } finally { URL.revokeObjectURL(url); }
-  const want = +$("size").value, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const want = +sizeVal, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let s = Math.min(1, want / Math.max(el.naturalWidth, el.naturalHeight), maxTex / Math.max(el.naturalWidth, el.naturalHeight));
   s = Math.min(s, Math.sqrt(16e6 / (el.naturalWidth * el.naturalHeight))); // iOS canvas ceiling
   const W = Math.round(el.naturalWidth * s), H = Math.round(el.naturalHeight * s);
@@ -243,56 +244,78 @@ function render(){
 let raf = 0; const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); };
 
 /* ---------- UI ---------- */
-function drawFilms(){
-  $("films").innerHTML = PRESETS.map(p => `<button class="film ${p.cls}" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.brand}</b><span>${p.name}</span></button>`).join("");
-}
-$("films").onclick = e => { const b = e.target.closest(".film"); if (!b) return;
-  preset = PRESETS.find(p => p.id === b.dataset.id); params = {...preset}; drawFilms(); drawSliders(); remember(); schedule(); };
+$("tabs").innerHTML = TABS.map(t => `<button class="tab" role="tab" data-t="${t.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]}</svg>${t.label}</button>`).join("");
+$("tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) { tab = b.dataset.t; remember(); drawTool(); } };
 
-function drawSliders(){
-  $("sliders").innerHTML = SLIDERS.map(([k, label, min, max, step]) =>
-    `<div class="sl"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${params[k]}"><output id="o-${k}">${fmt(k, params[k])}</output></div>`).join("");
+const fmt = (k, v) => ["gsize", "hr", "br"].includes(k) ? (+v).toFixed(1) : Math.round(v * 100);
+function drawTool(){
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+  const t = TABS.find(x => x.id === tab);
+  if (tab === "film") {
+    $("tool").innerHTML = `<div class="films">${PRESETS.map(p => `<button class="film ${p.cls}" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.brand}</b><span>${p.name}</span></button>`).join("")}</div>`;
+    const sel = $("tool").querySelector("[aria-pressed=true]"); if (sel) sel.scrollIntoView({inline: "center", block: "nearest"});
+  } else if (tab === "out") {
+    $("tool").innerHTML = `<select id="size" aria-label="Veľkosť výstupu">
+        <option value="2048">2048 px · sociálne siete</option><option value="4096">4096 px · odporúčané</option><option value="8192">Najväčšia možná (~16 MP)</option></select>
+      <div class="row"><button class="ico" id="saveAll" ${files.length < 2 ? "disabled" : ""}>Uložiť všetky (${files.length})</button></div>
+      <div class="msg" id="msg" role="status">Fotky nikam neodchádzajú. EXIF sa pri ukladaní nezachová.</div>`;
+    $("size").value = sizeVal;
+    $("size").onchange = () => { sizeVal = $("size").value; remember(); if (cur >= 0) show(cur); };
+    $("saveAll").onclick = saveAll;
+  } else {
+    $("tool").innerHTML = t.sliders.map(([k, label, min, max, step]) =>
+      `<div class="sl"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${params[k]}"><button data-reset="${k}" aria-label="Vrátiť ${label}">${fmt(k, params[k])}</button></div>`).join("");
+  }
 }
-const fmt = (k, v) => k === "gsize" ? (+v).toFixed(1) : Math.round(v * 100);
-$("sliders").oninput = e => { const k = e.target.dataset.k; if (!k) return;
-  params[k] = +e.target.value; $("o-" + k).textContent = fmt(k, params[k]); remember(); schedule(); };
+$("tool").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return;
+  params[k] = +e.target.value; e.target.nextElementSibling.textContent = fmt(k, params[k]); remember(); schedule(); });
+$("tool").addEventListener("click", e => {
+  const f = e.target.closest(".film");
+  if (f) { preset = PRESETS.find(p => p.id === f.dataset.id); params = {...preset}; remember(); drawTool(); tagFilm(); schedule(); return; }
+  const r = e.target.closest("[data-reset]");
+  if (r) { const k = r.dataset.reset; params[k] = preset[k]; remember(); drawTool(); schedule(); }
+});
+function tagFilm(){ $("filmTag").textContent = `${preset.brand} ${preset.name}`; $("filmTag").hidden = cur < 0; }
 
-function setMsg(t){ $("msg").textContent = t; }
-function busy(on){ $("busy").hidden = !on; }
-function enable(){ const ok = cur >= 0; for (const id of ["save", "saveAll", "before"]) $(id).disabled = !ok; $("saveAll").disabled = files.length < 2; }
+let toast = 0;
+function setMsg(t){ const m = $("msg"); if (m) m.textContent = t;
+  $("busy").textContent = t; $("busy").hidden = false; clearTimeout(toast); toast = setTimeout(() => { $("busy").hidden = true; }, 2500); }
+function busy(on){ clearTimeout(toast); $("busy").textContent = "Vyvoláva sa…"; $("busy").hidden = !on; }
+function enable(){ $("save").disabled = cur < 0; const a = document.getElementById("saveAll");
+  if (a) { a.disabled = files.length < 2; a.textContent = `Uložiť všetky (${files.length})`; } }
 
 async function addFiles(list){
-  if (!gl) { setMsg("Tento prehliadač nepodporuje WebGL2, appka tu nepobeží."); return; }
+  if (!gl) { setMsg("Tento prehliadač nepodporuje WebGL2."); return; }
   const start = files.length; files.push(...list);
   for (let i = start; i < files.length; i++) {
     const b = document.createElement("button"); b.setAttribute("aria-label", files[i].name); b.dataset.i = i;
     const t = new Image(); t.alt = ""; t.loading = "lazy"; t.src = URL.createObjectURL(files[i]); b.append(t); $("strip").append(b);
   }
-  if (cur < 0 && files.length) show(start);
-  setMsg(`${files.length} ${files.length === 1 ? "fotka" : files.length < 5 ? "fotky" : "fotiek"} na stole`); enable();
+  if (files.length < 2) $("strip").replaceChildren(); // one photo: no strip, more room for the print
+  if (cur < 0 && files.length) await show(start);
+  enable();
 }
 async function show(i){
   busy(true);
-  try { await loadFile(files[i]); cur = i; $("empty").hidden = true; cv.hidden = false; render(); }
+  try { await loadFile(files[i]); cur = i; $("empty").hidden = true; $("cv").hidden = false; render(); }
   catch (e) { setMsg("Fotku sa nepodarilo otvoriť: " + e.message); }
-  busy(false);
+  busy(false); tagFilm();
   document.querySelectorAll(".strip button").forEach(b => b.setAttribute("aria-current", +b.dataset.i === cur));
   enable();
 }
 $("strip").onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); };
 for (const id of ["files", "files2"]) $(id).onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
-$("size").onchange = () => { remember(); if (cur >= 0) show(cur); };
 
-const hold = on => { showBefore = on; schedule(); };
-$("before").addEventListener("pointerdown", () => hold(true));
-for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("before").addEventListener(ev, () => hold(false));
-$("before").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(true); } });
-$("before").addEventListener("keyup", () => hold(false));
+// press and hold the photo to see the original
+const hold = on => { if (cur < 0) return; showBefore = on; $("beforeTag").hidden = !on; schedule(); };
+$("viewer").addEventListener("pointerdown", e => { if (e.target === $("cv")) hold(true); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("viewer").addEventListener(ev, () => hold(false));
+$("viewer").addEventListener("contextmenu", e => e.preventDefault());
 
 const outName = f => f.name.replace(/\.[^.]+$/, "") + "_" + preset.id + ".jpg";
 const toBlob = () => new Promise(r => { showBefore = false; render(); cv.toBlob(r, "image/jpeg", .92); });
 
-let pending = null; // files ready to share when the gesture expired during processing
+let pending = null; // files ready to share when the tap expired during processing
 async function share(list){
   const fl = list.map(([b, n]) => new File([b], n, {type: "image/jpeg"}));
   if (navigator.canShare && navigator.canShare({files: fl})) {
@@ -303,33 +326,31 @@ async function share(list){
       setMsg("Zdieľanie zlyhalo: " + e.message);
     }
   }
-  // no share sheet (desktop browsers): show the print, long-press / right-click to save
   $("dlgText").textContent = "Podrž prst na fotke a zvoľ Pridať do Fotiek (na počítači: pravé tlačidlo → Uložiť obrázok).";
   $("dlgImg").src = URL.createObjectURL(list[0][0]); $("dlg").showModal(); pending = null; return "ok";
 }
 function report(r, n){
-  if (r === "again") { $("save").textContent = `Uložiť do Fotiek (${n})`; setMsg("Pripravené. Klepni ešte raz na Uložiť."); }
-  else { $("save").textContent = "Uložiť túto"; setMsg(r === "ok" ? `Hotovo · ${n} ${n === 1 ? "fotka" : "fotiek"}` : "Zrušené"); }
+  if (r === "again") { $("save").textContent = `Uložiť (${n})`; setMsg("Pripravené, klepni znova na Uložiť"); }
+  else { $("save").textContent = "Uložiť"; setMsg(r === "ok" ? `Hotovo · ${n} ${n === 1 ? "fotka" : n < 5 ? "fotky" : "fotiek"}` : "Zrušené"); }
 }
 $("dlgClose").onclick = () => { URL.revokeObjectURL($("dlgImg").src); $("dlg").close(); };
-
 $("save").onclick = async () => {
   if (pending) return report(await share(pending), pending.length);
   busy(true); const b = await toBlob(); busy(false);
   report(await share([[b, outName(files[cur])]]), 1);
 };
-$("saveAll").onclick = async () => {
+async function saveAll(){
   const keep = cur, out = [];
   for (let i = 0; i < files.length; i++) {
-    setMsg(`Vyvoláva sa ${i + 1} / ${files.length}…`); await show(i);
-    busy(true); out.push([await toBlob(), outName(files[i])]); busy(false);
+    await show(i); $("busy").textContent = `Vyvoláva sa ${i + 1} / ${files.length}…`; $("busy").hidden = false;
+    out.push([await toBlob(), outName(files[i])]);
   }
   await show(keep);
   report(await share(out), out.length); // one share sheet: "Save N Images"
-};
+}
 
-drawFilms(); drawSliders();
-if (!gl) setMsg("Tento prehliadač nepodporuje WebGL2, appka tu nepobeží.");
+drawTool(); enable();
+if (!gl) setMsg("Tento prehliadač nepodporuje WebGL2.");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
