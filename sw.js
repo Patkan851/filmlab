@@ -1,5 +1,5 @@
 // Offline: cache the app shell on install, serve it cache-first. Bump VERSION on every change.
-const VERSION = "filmlab-2";
+const VERSION = "filmlab-3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(

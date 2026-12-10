@@ -26,7 +26,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 .ico.main{background:var(--safe);border-color:var(--safe);color:#fff}
 .ico:disabled{opacity:.35}
 .ico input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.ico:focus-within,.ico:focus-visible,.tab:focus-visible,.film:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ico:focus-within,.ico:focus-visible,.tab:focus-visible,.can:focus-visible,.chip:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .viewer{position:relative;overflow:hidden;background:#050404;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .viewer canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;display:block}
 .tag{position:absolute;left:12px;top:10px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:12px;background:#000a;color:var(--edge);pointer-events:none}
@@ -43,14 +43,28 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 .strip img{width:100%;height:100%;object-fit:cover;display:block}
 .panel{background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tool{height:150px;padding:12px max(14px,env(safe-area-inset-left)) 6px;overflow-y:auto}
-.films{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;height:100%;align-items:stretch}
-.film{flex:none;scroll-snap-align:start;width:104px;border:0;border-radius:8px;padding:10px;text-align:left;font:inherit;cursor:pointer;color:#111;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between}
-.film b{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
-.film span{font-weight:700;font-size:14px}
-.film.kodak{background:var(--kodak)}.film.kodak b{color:var(--kodak-ink)}
-.film.fuji{background:var(--fuji);color:#fff}.film.cine{background:var(--cine);color:#fff}
-.film.mono{background:#e9e6df}.film.mono b{color:#444}.film.own{background:var(--line);color:var(--ink)}
-.film[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--bg),0 0 0 2px var(--edge)}
+.tool.shelfmode{height:268px;padding:6px 0 4px}
+.cans{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px calc(50% - 46px) 0;scrollbar-width:none;height:150px;align-items:center}
+.cans::-webkit-scrollbar{display:none}
+.can{flex:none;width:92px;height:140px;scroll-snap-align:center;background:none;border:0;padding:0;cursor:pointer;transform:scale(.72);opacity:.5;transition:transform .25s,opacity .25s}
+.can[aria-pressed=true]{transform:scale(1);opacity:1}
+.can svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 10px #000c)}
+.info{text-align:center;padding:2px 16px 0}
+.info .brand{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--edge)}
+.info h2{margin:1px 0 0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.info p{margin:2px 0 8px;font-size:13px;color:var(--dim)}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:12px;padding:3px 9px;font-size:12px;color:var(--dim);background:none;font-family:inherit}
+.chip b{color:var(--ink);margin-left:4px}
+.chip.rec{border-color:var(--edge);color:var(--edge);cursor:pointer}
+.chip.rec b{color:var(--edge)}
+#rec table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+#rec td{padding:6px 0;border-bottom:1px solid var(--line)}#rec td:last-child{text-align:right;font-weight:600}
+#rec h3{margin:0;font-size:18px}#rec .n{font-size:12px;color:var(--dim);margin-top:10px}
+.dark{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#5a0b07 0%,#2a0403 55%,#120101 100%);opacity:0;pointer-events:none;transition:opacity .35s}
+.dark.on{opacity:1;pointer-events:auto}
+.dark span{font-size:clamp(34px,9vw,64px);font-weight:300;letter-spacing:.32em;text-transform:uppercase;color:#e0503a;text-shadow:0 0 24px #d6452b88;padding-left:.32em}
+@media(prefers-reduced-motion:no-preference){.dark.on span{animation:safelight 2.4s ease-in-out infinite}@keyframes safelight{50%{opacity:.55}}}
 .sl{display:grid;grid-template-columns:88px minmax(0,1fr) 46px;align-items:center;gap:10px;height:42px}
 .sl label{font-size:14px;color:var(--dim)}
 .sl button{background:none;border:0;color:var(--ink);font:600 14px/1 inherit;text-align:right;font-variant-numeric:tabular-nums;cursor:pointer;height:40px;padding:0}
@@ -72,7 +86,7 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
   .panel{grid-row:2/4;grid-column:2;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column}
   .tabs{order:-1;border-top:0;border-bottom:1px solid var(--line)}
   .tool{height:auto;flex:1;padding:16px}
-  .films{flex-wrap:wrap;overflow:visible;height:auto}.film{width:calc(50% - 4px);min-height:64px}
+  .tool.shelfmode{height:auto;padding:20px 0}
 }
 </style>
 </head>
@@ -103,6 +117,12 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
   </nav>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#3b3936"/><stop offset=".35" stop-color="#d9d6d0"/><stop offset=".55" stop-color="#8d8a85"/><stop offset="1" stop-color="#2a2826"/></linearGradient>
+  <linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+</defs></svg>
+<dialog id="rec"><div id="recBody"></div><div class="row"><button class="ico" id="recClose">Zavrieť</button></div></dialog>
+<div class="dark" id="dark" aria-hidden="true"><span>Darkroom</span></div>
 <dialog id="dlg"><div id="dlgText"></div><img id="dlgImg" alt="Spracovaná fotka"><div class="row"><button class="ico" id="dlgClose">Zavrieť</button></div></dialog>
 
 <script>
@@ -116,6 +136,41 @@ const PRESETS = [
   {id:"tmax100", brand:"Kodak", name:"T-MAX 100", cls:"mono", hal:.12, bloom:.15, grain:.22, gsize:1, chroma:0, thr:.78, hr:1, br:1.6, tint:[1,1,1]},
   {id:"own", brand:"Vlastné", name:"Bez filmu", cls:"own", hal:0, bloom:0, grain:0, gsize:1.4, chroma:.3, thr:.72, hr:1.1, br:1.6, tint:[1,.3,.05]},
 ];
+const R = (sim, wb, dr, h, sh, c, cc, fx, sharp = "-1", clar = "0") => ({"Film Simulation": sim, "Grain Effect": "Off (zrno pridá Film Lab)",
+  "Color Chrome Effect": cc, "Color Chrome FX Blue": fx, "White Balance": wb, "Dynamic Range": dr, "Highlight": h, "Shadow": sh, "Color": c,
+  "Sharpness": sharp, "High ISO NR": "-4", "Clarity": clar});
+const INFO = {
+  portra400: {l1:"PORTRA", l2:"400", iso:400, proc:"C-41", tag:"Mäkká teplá pleť, jemné svetlá", lab:["#f2efe6","#f0a020","#1b1b1b"],
+    rec: R("PRO Neg. Hi", "Auto, R-1 B0", "DR400", "-0.5", "-1", "+3", "Weak", "Off")},
+  elite400: {l1:"ELITE COLOR", l2:"400", iso:400, proc:"C-41", tag:"Sýte farby, výraznejšie zrno", lab:["#f6b20f","#c8102e","#1b1b1b"],
+    rec: R("Nostalgic Neg.", "Auto, R-1 B0", "DR400", "+0.5", "-1.5", "+2", "Weak", "Off")},
+  pro400h: {l1:"PRO", l2:"400H", iso:400, proc:"C-41", tag:"Svetlé pastelové tóny, chladná zelená", lab:["#f4f4f0","#0a8a44","#0a6a34"],
+    rec: R("Nostalgic Neg.", "Auto, R-1 B0", "DR400", "+0.5", "-1.5", "+3", "Weak", "Off")},
+  e100vs: {l1:"EKTACHROME", l2:"VS", iso:100, proc:"E-6", tag:"Diapozitív, živé sýte farby", lab:["#1d3f8f","#f6b20f","#ffffff"],
+    rec: R("Astia", "Auto, R0 B-1", "DR200", "+0.5", "+1", "+2", "Strong", "Weak", "0")},
+  cs800t: {l1:"CINESTILL", l2:"800T", iso:800, proc:"C-41", tag:"Umelé svetlo, červená žiara okolo svetiel", lab:["#b3202a","#111111","#ffffff"],
+    rec: R("Nostalgic Neg.", "3200K, R0 B-1", "DR400", "0", "0", "+1", "Weak", "Off")},
+  tmax100: {l1:"T-MAX", l2:"100", iso:100, proc:"Č/B", tag:"Jemné zrno, vysoká ostrosť", lab:["#141414","#f6b20f","#f6b20f"],
+    rec: {"Film Simulation": "Acros (STD)", "Grain Effect": "Off (zrno pridá Film Lab)", "Monochromatic Color": "WC 0, MG 0", "White Balance": "Auto",
+      "Dynamic Range": "DR200", "Highlight": "+0.5", "Shadow": "+1", "Sharpness": "+1", "High ISO NR": "-4", "Clarity": "+1"}},
+  own: {l1:"BEZ FILMU", l2:"—", iso:null, proc:"—", tag:"Len tvoje nastavenia halation, bloom a zrna", lab:["#3a3632","#2a2622","#8f877b"], rec:null},
+};
+function canister(p){
+  const i = INFO[p.id], [bg, band, ink] = i.lab, fit = i.l1.length > 7 ? ' textLength="40" lengthAdjust="spacingAndGlyphs"' : "";
+  return `<svg viewBox="0 0 80 112" aria-hidden="true">
+    <path d="M58 44h18v36H58z" fill="#4a3020"/><path d="M60 47h3v3h-3zM66 47h3v3h-3zM72 47h3v3h-3zM60 74h3v3h-3zM66 74h3v3h-3zM72 74h3v3h-3z" fill="#1a0f08"/>
+    <rect x="30" y="2" width="12" height="9" rx="1.5" fill="url(#metal)"/>
+    <rect x="12" y="9" width="48" height="10" rx="3" fill="url(#metal)"/>
+    <rect x="12" y="17" width="48" height="80" fill="${bg}"/>
+    <rect x="12" y="20" width="48" height="11" fill="${band}"/>
+    <text x="36" y="28" text-anchor="middle" font-size="6" font-weight="700" fill="${band === "#111111" ? "#fff" : bg}" letter-spacing=".6">${p.brand.toUpperCase()}</text>
+    <text x="36" y="50" text-anchor="middle" font-size="9" font-weight="800" fill="${ink}"${fit}>${i.l1}</text>
+    <text x="36" y="76" text-anchor="middle" font-size="${i.l2.length > 3 ? 16 : 21}" font-weight="900" fill="${ink}">${i.l2}</text>
+    <text x="36" y="89" text-anchor="middle" font-size="5" fill="${ink}" opacity=".7">135-36</text>
+    <rect x="12" y="17" width="48" height="80" fill="url(#shade)"/>
+    <rect x="12" y="95" width="48" height="10" rx="3" fill="url(#metal)"/>
+  </svg>`;
+}
 const ICON = {
   film:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M16 3v18M4 8h4M4 13h4M16 8h4M16 13h4"/>',
   hal:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 2.5"/>',
@@ -251,9 +306,17 @@ const fmt = (k, v) => ["gsize", "hr", "br"].includes(k) ? (+v).toFixed(1) : Math
 function drawTool(){
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   const t = TABS.find(x => x.id === tab);
+  $("tool").classList.toggle("shelfmode", tab === "film");
   if (tab === "film") {
-    $("tool").innerHTML = `<div class="films">${PRESETS.map(p => `<button class="film ${p.cls}" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.brand}</b><span>${p.name}</span></button>`).join("")}</div>`;
-    const sel = $("tool").querySelector("[aria-pressed=true]"); if (sel) sel.scrollIntoView({inline: "center", block: "nearest"});
+    $("tool").innerHTML = `<div class="cans" id="cans">${PRESETS.map(p => `<button class="can" data-id="${p.id}" aria-label="${p.brand} ${p.name}" aria-pressed="${p.id === preset.id}">${canister(p)}</button>`).join("")}</div><div class="info" id="info"></div>`;
+    drawInfo();
+    const cans = $("cans"), sel = cans.querySelector("[aria-pressed=true]");
+    if (sel) cans.scrollLeft = sel.offsetLeft - (cans.clientWidth - sel.offsetWidth) / 2;
+    let st; cans.onscroll = () => { clearTimeout(st); st = setTimeout(() => { // the canister that stops in the middle is loaded
+      const mid = cans.scrollLeft + cans.clientWidth / 2;
+      const near = [...cans.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
+      if (near.dataset.id !== preset.id) pick(near.dataset.id);
+    }, 120); };
   } else if (tab === "out") {
     $("tool").innerHTML = `<select id="size" aria-label="Veľkosť výstupu">
         <option value="2048">2048 px · sociálne siete</option><option value="4096">4096 px · odporúčané</option><option value="8192">Najväčšia možná (~16 MP)</option></select>
@@ -270,11 +333,29 @@ function drawTool(){
 $("tool").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return;
   params[k] = +e.target.value; e.target.nextElementSibling.textContent = fmt(k, params[k]); remember(); schedule(); });
 $("tool").addEventListener("click", e => {
-  const f = e.target.closest(".film");
-  if (f) { preset = PRESETS.find(p => p.id === f.dataset.id); params = {...preset}; remember(); drawTool(); tagFilm(); schedule(); return; }
+  const f = e.target.closest(".can");
+  if (f) { f.scrollIntoView({behavior: "smooth", inline: "center", block: "nearest"}); pick(f.dataset.id); return; }
+  if (e.target.closest(".chip.rec")) { showRecipe(); return; }
   const r = e.target.closest("[data-reset]");
   if (r) { const k = r.dataset.reset; params[k] = preset[k]; remember(); drawTool(); schedule(); }
 });
+function pick(id){
+  preset = PRESETS.find(p => p.id === id); params = {...preset}; remember(); tagFilm(); schedule();
+  document.querySelectorAll(".can").forEach(c => c.setAttribute("aria-pressed", c.dataset.id === id)); drawInfo();
+}
+function drawInfo(){
+  const i = INFO[preset.id], el = $("info"); if (!el) return;
+  el.innerHTML = `<div class="brand">${preset.brand}</div><h2>${preset.name}</h2><p>${i.tag}</p><div class="chips">
+    ${i.iso ? `<span class="chip">ISO<b>${i.iso}</b></span>` : ""}<span class="chip">PROCES<b>${i.proc}</b></span>
+    ${i.rec ? `<button class="chip rec">X-T5 recept<b>${i.rec["Film Simulation"]} ›</b></button>` : ""}</div>`;
+}
+function showRecipe(){
+  const i = INFO[preset.id];
+  $("recBody").innerHTML = `<h3>${preset.brand} ${preset.name} · X-T5</h3><table>${Object.entries(i.rec).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <p class="n">${i.rec["Dynamic Range"] === "DR400" ? "DR400 potrebuje ISO 640 a vyššie, DR200 ISO 320+. " : "DR200 potrebuje ISO 320 a vyššie. "}Zrno vo foťáku je vypnuté, pridá ho Film Lab.</p>`;
+  $("rec").showModal();
+}
+$("recClose").onclick = () => $("rec").close();
 function tagFilm(){ $("filmTag").textContent = `${preset.brand} ${preset.name}`; $("filmTag").hidden = cur < 0; }
 
 let toast = 0;
@@ -314,6 +395,11 @@ $("viewer").addEventListener("contextmenu", e => e.preventDefault());
 
 const outName = f => f.name.replace(/\.[^.]+$/, "") + "_" + preset.id + ".jpg";
 const toBlob = () => new Promise(r => { showBefore = false; render(); cv.toBlob(r, "image/jpeg", .92); });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function darkroom(work){ // dark-red safelight screen while prints are made
+  $("dark").classList.add("on"); const t0 = Date.now();
+  try { return await work(); } finally { await wait(Math.max(0, 900 - (Date.now() - t0))); $("dark").classList.remove("on"); await wait(350); }
+}
 
 let pending = null; // files ready to share when the tap expired during processing
 async function share(list){
@@ -336,16 +422,15 @@ function report(r, n){
 $("dlgClose").onclick = () => { URL.revokeObjectURL($("dlgImg").src); $("dlg").close(); };
 $("save").onclick = async () => {
   if (pending) return report(await share(pending), pending.length);
-  busy(true); const b = await toBlob(); busy(false);
+  const b = await darkroom(toBlob);
   report(await share([[b, outName(files[cur])]]), 1);
 };
 async function saveAll(){
   const keep = cur, out = [];
-  for (let i = 0; i < files.length; i++) {
-    await show(i); $("busy").textContent = `Vyvoláva sa ${i + 1} / ${files.length}…`; $("busy").hidden = false;
-    out.push([await toBlob(), outName(files[i])]);
-  }
-  await show(keep);
+  await darkroom(async () => {
+    for (let i = 0; i < files.length; i++) { await show(i); out.push([await toBlob(), outName(files[i])]); }
+    await show(keep);
+  });
   report(await share(out), out.length); // one share sheet: "Save N Images"
 }
 
